@@ -1,0 +1,41 @@
+name: Robot bitácora
+# Lee el Excel Control de PyA cada minuto de 6 am a 8 pm (hora de Perú) y completa la bitácora de mayoristas.
+# Cada media hora se programa una corrida. Si ya hay una trabajando, la nueva espera y sigue cuando la anterior termina (máx. ~5 h 40).
+# Si Microsoft rechaza el acceso, el robot se apaga solo (no insiste).
+on:
+  schedule:
+    - cron: "*/30 11-23,0 * * *" # 6:00 a 19:30 de Perú (UTC-5)
+  workflow_dispatch:
+concurrency:
+  group: robot
+  cancel-in-progress: false
+permissions:
+  actions: write
+  contents: read
+jobs:
+  robot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Leer el Excel y completar la bitácora
+        id: robot
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ONEDRIVE_SECRETO: ${{ secrets.ONEDRIVE_SECRETO }}
+          ONEDRIVE_CLIENTE_ID: ${{ secrets.ONEDRIVE_CLIENTE_ID }}
+          EXCEL_PYA_URL: ${{ secrets.EXCEL_PYA_URL }}
+        run: |
+          set +e
+          node robot.mjs --bucle --cada 60 --desde 06:00 --hasta 20:00 --max-min 340
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit $code
+      - name: Apagar si Microsoft rechazó el acceso
+        if: failure() && steps.robot.outputs.code == '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable robot.yml -R "$GITHUB_REPOSITORY"
