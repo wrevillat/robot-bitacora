@@ -1,10 +1,10 @@
 name: Robot bitácora
-# Lee el Excel Control de PyA cada minuto de 6 am a 8 pm (hora de Perú) y completa la bitácora de mayoristas.
+# Lee el Excel Control de PyA cada minuto de 6 am a 10 pm (hora de Perú) y completa la bitácora de mayoristas.
 # Cada media hora se programa una corrida. Si ya hay una trabajando, la nueva espera y sigue cuando la anterior termina (máx. ~5 h 40).
 # Si Microsoft rechaza el acceso, el robot se apaga solo (no insiste).
 on:
   schedule:
-    - cron: "*/30 11-23,0 * * *" # 6:00 a 19:30 de Perú (UTC-5)
+    - cron: "*/30 11-23,0-2 * * *" # 6:00 a 21:30 de Perú (UTC-5)
   workflow_dispatch:
 concurrency:
   group: robot
@@ -30,7 +30,7 @@ jobs:
           EXCEL_PYA_URL: ${{ secrets.EXCEL_PYA_URL }}
         run: |
           set +e
-          node robot.mjs --bucle --cada 60 --desde 06:00 --hasta 20:00 --max-min 340
+          node robot.mjs --bucle --cada 60 --desde 06:00 --hasta 22:00 --max-min 340
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit $code
