@@ -1,10 +1,12 @@
 name: Robot bitácora
 # Lee el Excel Control de PyA cada minuto de 6 am a 10 pm (hora de Perú) y completa la bitácora de mayoristas.
-# Se programan 4 corridas por hora en minutos sueltos (GitHub se salta muchas de las que caen en :00 y :30). Si ya hay una trabajando, la nueva espera y sigue cuando la anterior termina (máx. ~5 h 40).
+# Posta: el robot no depende de que GitHub lo encienda a la hora. Cada corrida dura ~5 h 40 (de noche solo espera)
+# y antes de terminar enciende la siguiente, así nunca queda apagado y a las 6:00 ya está despierto.
+# Los horarios programados quedan de respaldo por si la posta se corta. Solo trabaja uno a la vez.
 # Si Microsoft rechaza el acceso, el robot se apaga solo (no insiste).
 on:
   schedule:
-    - cron: "7,23,41,53 11-23,0-2 * * *" # 6:07 a 21:53 de Perú (UTC-5)
+    - cron: "7,23,41,53 * * * *"
   workflow_dispatch:
 concurrency:
   group: robot
@@ -29,11 +31,27 @@ jobs:
           ONEDRIVE_CLIENTE_ID: ${{ secrets.ONEDRIVE_CLIENTE_ID }}
           EXCEL_PYA_URL: ${{ secrets.EXCEL_PYA_URL }}
         run: |
-          set +e
-          node robot.mjs --bucle --cada 60 --desde 06:00 --hasta 22:00 --max-min 340
-          code=$?
+          fin=$(( $(date +%s) + 335*60 ))
+          code=0
+          while [ $(date +%s) -lt $(( fin - 120 )) ]; do
+            h=$(( 10#$(TZ=America/Lima date +%H%M) ))
+            if [ $h -ge 600 ] && [ $h -lt 2200 ]; then
+              set +e
+              node robot.mjs --bucle --cada 60 --desde 06:00 --hasta 22:00 --max-min $(( (fin - $(date +%s)) / 60 ))
+              code=$?
+              set -e
+              if [ $code -eq 3 ]; then break; fi
+              if [ $code -ne 0 ]; then echo "Falló ($code), reintento en 1 minuto"; code=0; fi
+            fi
+            sleep 60
+          done
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit $code
+      - name: Encender la siguiente corrida (posta)
+        if: always() && steps.robot.outputs.code != '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run robot.yml -R "$GITHUB_REPOSITORY"
       - name: Apagar si Microsoft rechazó el acceso
         if: failure() && steps.robot.outputs.code == '3'
         env:
