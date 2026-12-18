@@ -30,6 +30,7 @@ jobs:
           ONEDRIVE_SECRETO: ${{ secrets.ONEDRIVE_SECRETO }}
           ONEDRIVE_CLIENTE_ID: ${{ secrets.ONEDRIVE_CLIENTE_ID }}
           EXCEL_PYA_URL: ${{ secrets.EXCEL_PYA_URL }}
+          EXCEL_REGISTRO_URL: ${{ secrets.EXCEL_REGISTRO_URL }}
         run: |
           fin=$(( $(date +%s) + 335*60 ))
           code=0
