@@ -43,7 +43,7 @@ jobs:
             h=$(( 10#$(TZ=America/Lima date +%H%M) ))
             if [ $h -ge 600 ] && [ $h -lt 2200 ]; then
               set +e
-              node robot.mjs --bucle --cada 60 --desde 06:00 --hasta 22:00 --max-min $(( (fin - $(date +%s)) / 60 ))
+              node robot.mjs --bucle --cada 15 --desde 06:00 --hasta 22:00 --max-min $(( (fin - $(date +%s)) / 60 ))
               code=$?
               set -e
               if [ $code -eq 3 ]; then break; fi
