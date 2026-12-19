@@ -31,6 +31,11 @@ jobs:
           ONEDRIVE_CLIENTE_ID: ${{ secrets.ONEDRIVE_CLIENTE_ID }}
           EXCEL_PYA_URL: ${{ secrets.EXCEL_PYA_URL }}
           EXCEL_REGISTRO_URL: ${{ secrets.EXCEL_REGISTRO_URL }}
+          RUTAS_URL: ${{ secrets.RUTAS_URL }}
+          RUTAS_LISTA: ${{ secrets.RUTAS_LISTA }}
+          RUTAS_AGENCIA: ${{ secrets.RUTAS_AGENCIA }}
+          RUTAS_CORREO: ${{ secrets.RUTAS_CORREO }}
+          RUTAS_CLAVE: ${{ secrets.RUTAS_CLAVE }}
         run: |
           fin=$(( $(date +%s) + 335*60 ))
           code=0
